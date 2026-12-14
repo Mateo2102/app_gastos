@@ -427,7 +427,11 @@ export default function Home() {
   const [loadError, setLoadError] = useState("");
   const [cargandoInicial, setCargandoInicial] = useState(true);
   const [erroresForm, setErroresForm] = useState({});
-  const [cargarAbierto, setCargarAbierto] = useState(false);
+  // Cargar: en el celu es una pestaña más (la ventana por delante se trababa con el teclado); en la compu, una ventana.
+  const [cargarModal, setCargarModal] = useState(false);
+  const cargarAbierto = cargarModal || tab === "cargar";
+  const esMovil = () => window.matchMedia("(max-width: 1023px)").matches;
+  const tabAntesDeCargar = useRef("inicio");
 
   const [histDesde, setHistDesde] = useState("");
   const [histHasta, setHistHasta] = useState("");
@@ -570,45 +574,33 @@ export default function Home() {
     if (clase) setGForm((f) => ({ ...f, gasto: clase, categoria: "" }));
     setAddStatus("");
     setErroresForm({});
-    setCargarAbierto(true);
+    if (!esMovil()) { setCargarModal(true); return; }
+    if (tab !== "cargar") tabAntesDeCargar.current = tab;
+    setTab("cargar");
   }
 
-  // Cerrar Cargar: si hay datos escritos sin guardar, pide confirmación para no perderlos.
+  // Salir de Cargar: si hay datos escritos sin guardar, pide confirmación para no perderlos.
   function cerrarCargar() {
     const sinGuardar = String(gForm.desc).trim() !== "" || Number(gForm.monto) > 0;
-    if (sinGuardar && !confirm("Tenés datos sin guardar. ¿Cerrar igual?")) return;
+    if (sinGuardar && !confirm("Tenés datos sin guardar. ¿Salir igual?")) return;
     setErroresForm({});
-    setCargarAbierto(false);
+    if (cargarModal) { setCargarModal(false); return; }
+    setTab(tabAntesDeCargar.current || "inicio");
   }
 
-  // Un solo efecto por apertura (no por cada letra que se escribe): reiniciarlo en cada tecla soltaba y volvía a
-  // trabar el scroll del fondo y, en el celu, hacía saltar el formulario y lo dejaba trabado.
+  // Ventana de Cargar (compu): Esc la cierra y el fondo no se desplaza. Un solo efecto por apertura.
   const cerrarCargarRef = useRef(cerrarCargar);
   cerrarCargarRef.current = cerrarCargar;
   useEffect(() => {
-    if (!cargarAbierto) return undefined;
+    if (!cargarModal) return undefined;
     const onKey = (e) => { if (e.key === "Escape") cerrarCargarRef.current(); };
     window.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden"; // el fondo no se desplaza detrás de la ventana
-    // iPhone: cuando sale el teclado la pantalla "visible" se achica pero la ventana no, y lo de abajo (y arriba)
-    // quedaba tapado e inalcanzable. La ventana de Cargar se ajusta a la parte visible real.
-    const vv = window.visualViewport;
-    const ajustar = () => {
-      if (!vv) return;
-      const st = document.documentElement.style;
-      st.setProperty("--vvh", vv.height + "px");
-      st.setProperty("--vvt", vv.offsetTop + "px");
-    };
-    ajustar();
-    if (vv) { vv.addEventListener("resize", ajustar); vv.addEventListener("scroll", ajustar); }
+    document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = ""; // siempre se libera
-      if (vv) { vv.removeEventListener("resize", ajustar); vv.removeEventListener("scroll", ajustar); }
-      document.documentElement.style.removeProperty("--vvh");
-      document.documentElement.style.removeProperty("--vvt");
+      document.body.style.overflow = "";
     };
-  }, [cargarAbierto]);
+  }, [cargarModal]);
 
   useEffect(() => {
     cargarInicial();
@@ -620,7 +612,7 @@ export default function Home() {
     const leer = () => {
       const id = window.location.hash.replace("#", "");
       if (id === "proyeccion") { setGraficosVista("proyeccion"); setTabRaw("graficos"); } // enlace viejo
-      else if (TABS.some((t) => t.id === id)) setTabRaw(id);
+      else if (id === "cargar" || TABS.some((t) => t.id === id)) setTabRaw(id);
     };
     leer();
     window.addEventListener("popstate", leer);
@@ -1702,8 +1694,8 @@ export default function Home() {
         {tab !== "inicio" && (
           <div className="page-head">
             <div>
-              <h1 className="page-title">{TABS.find((t) => t.id === tab)?.label}</h1>
-              <p className="page-sub">{TABS.find((t) => t.id === tab)?.sub}</p>
+              <h1 className="page-title">{tab === "cargar" ? "Cargar" : TABS.find((t) => t.id === tab)?.label}</h1>
+              <p className="page-sub">{tab === "cargar" ? "Un gasto, una compra en cuotas o un ingreso extra." : TABS.find((t) => t.id === tab)?.sub}</p>
             </div>
           </div>
         )}
@@ -3351,7 +3343,8 @@ export default function Home() {
           </div>
         )}
 
-        {cargarAbierto && (() => {
+        {(cargarModal || tab === "cargar") && (() => {
+          const enTab = tab === "cargar";
           // En el celu no se abre el teclado solo: al abrirse tapaba el formulario y lo dejaba trabado.
           const esTactil = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
           const esIngreso = gForm.gasto === "Ingreso extra";
@@ -3449,13 +3442,8 @@ export default function Home() {
           const recientes = historico ? [...historico].sort((a, b) => b.row - a.row).slice(0, 6) : [];
           const claseInfo = (g) => ({ "Gasto fijo": ["Fijo", "badge-neutral"], "Gasto variable": ["Compra", "badge-info"], "Ingreso extra": ["Ingreso", "badge-ok"] }[g] || [g, "badge-neutral"]);
 
-          return (
-            <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) cerrarCargar(); }}>
-              <div className="modal" role="dialog" aria-modal="true" aria-label="Cargar a la planilla">
-                <div className="modal-head">
-                  <h2>Cargar</h2>
-                  <button className="btn-icon" aria-label="Cerrar" onClick={cerrarCargar}><Icon name="x" size={18} /></button>
-                </div>
+          const cuerpo = (
+            <>
 
                 <Segmented
                   className={esIngreso ? "tipo-ingreso" : "tipo-gasto"}
@@ -3586,6 +3574,23 @@ export default function Home() {
                     );
                   })}
                 </details>
+            </>
+          );
+          return enTab ? (
+            <div className="cargar-tab">
+              <section className="card cargar-form">
+                <button type="button" className="btn-secondary cargar-volver" onClick={cerrarCargar}>← Volver</button>
+                {cuerpo}
+              </section>
+            </div>
+          ) : (
+            <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) cerrarCargar(); }}>
+              <div className="modal" role="dialog" aria-modal="true" aria-label="Cargar a la planilla">
+                <div className="modal-head">
+                  <h2>Cargar</h2>
+                  <button className="btn-icon" aria-label="Cerrar" onClick={cerrarCargar}><Icon name="x" size={18} /></button>
+                </div>
+                {cuerpo}
               </div>
             </div>
           );
@@ -3607,7 +3612,7 @@ export default function Home() {
           </button>
         ))}
       </nav>
-      <button className="fab" onClick={() => abrirCargar()} aria-label="Cargar un gasto o ingreso">
+      <button className="fab" hidden={tab === "cargar"} onClick={() => abrirCargar()} aria-label="Cargar un gasto o ingreso">
         <Icon name="plus" size={20} /> Cargar
       </button>
     </div>

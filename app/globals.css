@@ -739,18 +739,15 @@ button.kpi-card:hover { box-shadow: var(--shadow-lift); }
   display: flex; align-items: flex-start; justify-content: center;
   padding: 24px 12px; overflow-y: auto;
   overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  /* se ajusta a la parte visible real (con el teclado del celu abierto) */
-  bottom: auto; top: var(--vvt, 0px); height: var(--vvh, 100dvh);
-}
-@media (max-width: 600px) {
-  .modal-backdrop { padding: 0; }
-  .modal { border-radius: 0; min-height: 100%; padding: 16px 14px calc(28px + env(safe-area-inset-bottom)); }
 }
 .modal {
   background: var(--surface); border: 1px solid var(--border); width: 100%; max-width: 640px;
   border-radius: 14px; padding: 20px 22px 24px;
   box-shadow: 0 24px 60px rgba(30, 25, 15, 0.3);
 }
+/* Cargar es una pestaña más en el celu */
+.cargar-tab { max-width: 640px; margin: 0 auto; }
+.cargar-volver { width: auto; margin: 0 0 12px; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .modal-head h2 { margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
