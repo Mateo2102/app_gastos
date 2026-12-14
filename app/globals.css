@@ -738,7 +738,9 @@ button.kpi-card:hover { box-shadow: var(--shadow-lift); }
   background: rgba(30, 25, 15, 0.45);
   display: flex; align-items: flex-start; justify-content: center;
   padding: 24px 12px; overflow-y: auto;
-  overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  /* se ajusta a la parte visible real (con el teclado del celu abierto) */
+  bottom: auto; top: var(--vvt, 0px); height: var(--vvh, 100dvh);
 }
 @media (max-width: 600px) {
   .modal-backdrop { padding: 0; }

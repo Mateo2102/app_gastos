@@ -590,9 +590,23 @@ export default function Home() {
     const onKey = (e) => { if (e.key === "Escape") cerrarCargarRef.current(); };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden"; // el fondo no se desplaza detrás de la ventana
+    // iPhone: cuando sale el teclado la pantalla "visible" se achica pero la ventana no, y lo de abajo (y arriba)
+    // quedaba tapado e inalcanzable. La ventana de Cargar se ajusta a la parte visible real.
+    const vv = window.visualViewport;
+    const ajustar = () => {
+      if (!vv) return;
+      const st = document.documentElement.style;
+      st.setProperty("--vvh", vv.height + "px");
+      st.setProperty("--vvt", vv.offsetTop + "px");
+    };
+    ajustar();
+    if (vv) { vv.addEventListener("resize", ajustar); vv.addEventListener("scroll", ajustar); }
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = ""; // siempre se libera
+      if (vv) { vv.removeEventListener("resize", ajustar); vv.removeEventListener("scroll", ajustar); }
+      document.documentElement.style.removeProperty("--vvh");
+      document.documentElement.style.removeProperty("--vvt");
     };
   }, [cargarAbierto]);
 
