@@ -585,11 +585,10 @@ export default function Home() {
     if (!cargarAbierto) return undefined;
     const onKey = (e) => { if (e.key === "Escape") cerrarCargar(); };
     window.addEventListener("keydown", onKey);
-    const overflowPrevio = document.body.style.overflow;
     document.body.style.overflow = "hidden"; // el fondo no se desplaza detrás de la ventana
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflowPrevio;
+      document.body.style.overflow = ""; // siempre se libera: si quedara trabado, el celu no deja scrollear
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cargarAbierto, gForm]);
