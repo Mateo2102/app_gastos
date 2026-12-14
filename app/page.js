@@ -581,17 +581,20 @@ export default function Home() {
     setCargarAbierto(false);
   }
 
+  // Un solo efecto por apertura (no por cada letra que se escribe): reiniciarlo en cada tecla soltaba y volvía a
+  // trabar el scroll del fondo y, en el celu, hacía saltar el formulario y lo dejaba trabado.
+  const cerrarCargarRef = useRef(cerrarCargar);
+  cerrarCargarRef.current = cerrarCargar;
   useEffect(() => {
     if (!cargarAbierto) return undefined;
-    const onKey = (e) => { if (e.key === "Escape") cerrarCargar(); };
+    const onKey = (e) => { if (e.key === "Escape") cerrarCargarRef.current(); };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden"; // el fondo no se desplaza detrás de la ventana
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = ""; // siempre se libera: si quedara trabado, el celu no deja scrollear
+      document.body.style.overflow = ""; // siempre se libera
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cargarAbierto, gForm]);
+  }, [cargarAbierto]);
 
   useEffect(() => {
     cargarInicial();
@@ -3335,6 +3338,8 @@ export default function Home() {
         )}
 
         {cargarAbierto && (() => {
+          // En el celu no se abre el teclado solo: al abrirse tapaba el formulario y lo dejaba trabado.
+          const esTactil = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
           const esIngreso = gForm.gasto === "Ingreso extra";
           const esFijo = gForm.gasto === "Gasto fijo";
           const esCompra = gForm.gasto === "Gasto variable";
@@ -3446,7 +3451,7 @@ export default function Home() {
                 />
 
                 <label>Descripción</label>
-                <input id="cargar-desc" autoFocus aria-invalid={!!erroresForm.desc} aria-describedby={erroresForm.desc ? "err-desc" : undefined} placeholder={esIngreso ? "Ej: Venta, Reintegro..." : "Ej: Zapatillas, Netflix, Nafta..."} value={gForm.desc} onChange={(e) => set({ desc: e.target.value })} />
+                <input id="cargar-desc" autoFocus={!esTactil} aria-invalid={!!erroresForm.desc} aria-describedby={erroresForm.desc ? "err-desc" : undefined} placeholder={esIngreso ? "Ej: Venta, Reintegro..." : "Ej: Zapatillas, Netflix, Nafta..."} value={gForm.desc} onChange={(e) => set({ desc: e.target.value })} />
                 {erroresForm.desc && <p className="field-error" id="err-desc">{erroresForm.desc}</p>}
 
                 <div className="form-grid">
